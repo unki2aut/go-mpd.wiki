@@ -1,0 +1,311 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>go-mpd: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/unki2aut/go-mpd/conditional_unit.go (92.9%)</option>
+				
+				<option value="file1">github.com/unki2aut/go-mpd/mpd.go (90.5%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package mpd
+
+import (
+        "encoding/xml"
+        "fmt"
+        "strconv"
+)
+
+// ConditionalUint (ConditionalUintType) defined in XSD as a union of unsignedInt and boolean.
+type ConditionalUint struct {
+        u *uint64
+        b *bool
+}
+
+// MarshalXMLAttr encodes ConditionalUint.
+func (c ConditionalUint) MarshalXMLAttr(name xml.Name) (xml.Attr, error) <span class="cov8" title="1">{
+        if c.u != nil </span><span class="cov8" title="1">{
+                return xml.Attr{Name: name, Value: strconv.FormatUint(*c.u, 10)}, nil
+        }</span>
+
+        <span class="cov8" title="1">if c.b != nil </span><span class="cov8" title="1">{
+                return xml.Attr{Name: name, Value: strconv.FormatBool(*c.b)}, nil
+        }</span>
+
+        // both are nil - no attribute, client will threat it like "false"
+        <span class="cov8" title="1">return xml.Attr{}, nil</span>
+}
+
+// UnmarshalXMLAttr decodes ConditionalUint.
+func (c *ConditionalUint) UnmarshalXMLAttr(attr xml.Attr) error <span class="cov8" title="1">{
+        u, err := strconv.ParseUint(attr.Value, 10, 64)
+        if err == nil </span><span class="cov8" title="1">{
+                c.u = &amp;u
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">b, err := strconv.ParseBool(attr.Value)
+        if err == nil </span><span class="cov8" title="1">{
+                c.b = &amp;b
+                return nil
+        }</span>
+
+        <span class="cov0" title="0">return fmt.Errorf("ConditionalUint: can't UnmarshalXMLAttr %#v", attr)</span>
+}
+
+// check interfaces
+var (
+        _ xml.MarshalerAttr   = ConditionalUint{}
+        _ xml.UnmarshalerAttr = &amp;ConditionalUint{}
+)
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">// Package mpd implements parsing and generating of MPEG-DASH Media Presentation Description (MPD) files.
+package mpd
+
+import (
+        "bytes"
+        "encoding/xml"
+        "github.com/unki2aut/go-xsd-types"
+        "io"
+        "regexp"
+)
+
+// http://mpeg.chiariglione.org/standards/mpeg-dash
+// https://www.brendanlong.com/the-structure-of-an-mpeg-dash-mpd.html
+// http://standards.iso.org/ittf/PubliclyAvailableStandards/MPEG-DASH_schema_files/DASH-MPD.xsd
+
+var emptyElementRE = regexp.MustCompile(`&gt;&lt;/[A-Za-z]+&gt;`)
+
+// MPD represents root XML element.
+type MPD struct {
+        XMLNS                      *string       `xml:"xmlns,attr"`
+        Type                       *string       `xml:"type,attr"`
+        MinimumUpdatePeriod        *xsd.Duration `xml:"minimumUpdatePeriod,attr"`
+        AvailabilityStartTime      *xsd.DateTime `xml:"availabilityStartTime,attr"`
+        AvailabilityEndTime        *xsd.DateTime `xml:"availabilityEndTime,attr"`
+        MediaPresentationDuration  *xsd.Duration `xml:"mediaPresentationDuration,attr"`
+        MinBufferTime              *xsd.Duration `xml:"minBufferTime,attr"`
+        SuggestedPresentationDelay *xsd.Duration `xml:"suggestedPresentationDelay,attr"`
+        TimeShiftBufferDepth       *xsd.Duration `xml:"timeShiftBufferDepth,attr"`
+        PublishTime                *xsd.DateTime `xml:"publishTime,attr"`
+        Profiles                   string        `xml:"profiles,attr"`
+        BaseURL                    []*BaseURL    `xml:"BaseURL,omitempty"`
+        Period                     []*Period     `xml:"Period,omitempty"`
+}
+
+// Do not try to use encoding.TextMarshaler and encoding.TextUnmarshaler:
+// https://github.com/golang/go/issues/6859#issuecomment-118890463
+
+// Encode generates MPD XML.
+func (m *MPD) Encode() ([]byte, error) <span class="cov8" title="1">{
+        x := new(bytes.Buffer)
+        e := xml.NewEncoder(x)
+        e.Indent("", "  ")
+        err := e.Encode(m)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // hacks for self-closing tags
+        <span class="cov8" title="1">res := new(bytes.Buffer)
+        res.WriteString(`&lt;?xml version="1.0" encoding="utf-8"?&gt;`)
+        res.WriteByte('\n')
+        for </span><span class="cov8" title="1">{
+                s, err := x.ReadString('\n')
+                if s != "" </span><span class="cov8" title="1">{
+                        s = emptyElementRE.ReplaceAllString(s, `/&gt;`)
+                        res.WriteString(s)
+                }</span>
+                <span class="cov8" title="1">if err == io.EOF </span><span class="cov8" title="1">{
+                        break</span>
+                }
+                <span class="cov8" title="1">if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+        }
+        <span class="cov8" title="1">res.WriteByte('\n')
+        return res.Bytes(), err</span>
+}
+
+// Decode parses MPD XML.
+func (m *MPD) Decode(b []byte) error <span class="cov8" title="1">{
+        return xml.Unmarshal(b, m)
+}</span>
+
+// Period represents XSD's PeriodType.
+type Period struct {
+        Start          *xsd.Duration    `xml:"start,attr"`
+        ID             *string          `xml:"id,attr"`
+        Duration       *xsd.Duration    `xml:"duration,attr"`
+        AdaptationSets []*AdaptationSet `xml:"AdaptationSet,omitempty"`
+        BaseURL        []*BaseURL       `xml:"BaseURL,omitempty"`
+}
+
+// BaseURL represents XSD's BaseURLType.
+type BaseURL struct {
+        Value                    string  `xml:",chardata"`
+        ServiceLocation          *string `xml:"serviceLocation,attr"`
+        ByteRange                *string `xml:"byteRange,attr"`
+        AvailabilityTimeOffset   *uint64 `xml:"availabilityTimeOffset,attr"`
+        AvailabilityTimeComplete *bool   `xml:"availabilityTimeComplete,attr"`
+}
+
+// AdaptationSet represents XSD's AdaptationSetType.
+type AdaptationSet struct {
+        MimeType                string           `xml:"mimeType,attr"`
+        ContentType             *string          `xml:"contentType,attr"`
+        SegmentAlignment        ConditionalUint  `xml:"segmentAlignment,attr"`
+        SubsegmentAlignment     ConditionalUint  `xml:"subsegmentAlignment,attr"`
+        StartWithSAP            ConditionalUint  `xml:"startWithSAP,attr"`
+        SubsegmentStartsWithSAP ConditionalUint  `xml:"subsegmentStartsWithSAP,attr"`
+        BitstreamSwitching      *bool            `xml:"bitstreamSwitching,attr"`
+        Lang                    *string          `xml:"lang,attr"`
+        Par                     *string          `xml:"par,attr"`
+        Codecs                  *string          `xml:"codecs,attr"`
+        Role                    []*Descriptor    `xml:"Role,omitempty"`
+        BaseURL                 []*BaseURL       `xml:"BaseURL,omitempty"`
+        SegmentTemplate         *SegmentTemplate `xml:"SegmentTemplate,omitempty"`
+        ContentProtections      []Descriptor     `xml:"ContentProtection,omitempty"`
+        Representations         []Representation `xml:"Representation,omitempty"`
+}
+
+// Representation represents XSD's RepresentationType.
+type Representation struct {
+        ID                 *string          `xml:"id,attr"`
+        Width              *uint64          `xml:"width,attr"`
+        Height             *uint64          `xml:"height,attr"`
+        FrameRate          *string          `xml:"frameRate,attr"`
+        Bandwidth          *uint64          `xml:"bandwidth,attr"`
+        AudioSamplingRate  *string          `xml:"audioSamplingRate,attr"`
+        Codecs             *string          `xml:"codecs,attr"`
+        SAR                *string          `xml:"sar,attr"`
+        ScanType           *string          `xml:"scanType,attr"`
+        ContentProtections []Descriptor     `xml:"ContentProtection,omitempty"`
+        SegmentTemplate    *SegmentTemplate `xml:"SegmentTemplate,omitempty"`
+        BaseURL            []*BaseURL       `xml:"BaseURL,omitempty"`
+}
+
+// Descriptor represents XSD's DescriptorType.
+type Descriptor struct {
+        SchemeIDURI *string `xml:"schemeIdUri,attr"`
+        Value       *string `xml:"value,attr"`
+}
+
+// SegmentTemplate represents XSD's SegmentTemplateType.
+type SegmentTemplate struct {
+        Duration               *uint64          `xml:"duration,attr"`
+        Timescale              *uint64          `xml:"timescale,attr"`
+        Media                  *string          `xml:"media,attr"`
+        Initialization         *string          `xml:"initialization,attr"`
+        StartNumber            *uint64          `xml:"startNumber,attr"`
+        PresentationTimeOffset *uint64          `xml:"presentationTimeOffset,attr"`
+        SegmentTimeline        *SegmentTimeline `xml:"SegmentTimeline,omitempty"`
+}
+
+// SegmentTimeline represents XSD's SegmentTimelineType.
+type SegmentTimeline struct {
+        S []*SegmentTimelineS `xml:"S"`
+}
+
+// SegmentTimelineS represents XSD's SegmentTimelineType's inner S elements.
+type SegmentTimelineS struct {
+        T *uint64 `xml:"t,attr"`
+        D uint64  `xml:"d,attr"`
+        R *int64  `xml:"r,attr"`
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
